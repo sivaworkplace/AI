@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Gateway — An Architecture Walk-through</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+  <style>
+    :root {
+      --bg: #fffefb;
+      --text: #292929;
+      --muted: #6b6b6b;
+      --soft: #f0eee6;
+      --rule: #e6e6e6;
+      --accent: #1a8917;
+      --link: #1a8917;
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-font-smoothing: antialiased; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: charter, Georgia, Cambria, "Times New Roman", Times, serif;
+      font-size: 19px;
+      line-height: 1.7;
+    }
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 56px 24px 96px;
+    }
+    .article-meta {
+      color: var(--muted);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px;
+      letter-spacing: 0.02em;
+      margin-bottom: 24px;
+    }
+    .byline {
+      margin: 28px 0 44px;
+      padding: 14px 0;
+      border-top: 1px solid var(--rule);
+      border-bottom: 1px solid var(--rule);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+    }
+    .byline .by {
+      font-size: 13px;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .byline .author-name {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: 0.01em;
+    }
+    .byline .author-sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin-left: auto;
+    }
+    h1 {
+      font-size: 42px;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      margin: 0 0 14px;
+      font-weight: 700;
+    }
+    .subtitle {
+      font-size: 22px;
+      line-height: 1.4;
+      color: var(--muted);
+      margin: 0 0 40px;
+      font-weight: 400;
+    }
+    h2 {
+      font-size: 28px;
+      line-height: 1.25;
+      margin: 56px 0 16px;
+      letter-spacing: -0.01em;
+      font-weight: 700;
+    }
+    h3 {
+      font-size: 22px;
+      line-height: 1.3;
+      margin: 36px 0 12px;
+      font-weight: 700;
+    }
+    p { margin: 0 0 22px; }
+    p.lead {
+      font-size: 21px;
+      line-height: 1.55;
+    }
+    .pullquote {
+      font-size: 26px;
+      line-height: 1.35;
+      font-style: italic;
+      color: #1c1c1c;
+      border-left: 3px solid var(--text);
+      padding: 8px 0 8px 24px;
+      margin: 32px 0;
+    }
+    .callout {
+      background: var(--soft);
+      border-radius: 4px;
+      padding: 18px 22px;
+      margin: 28px 0;
+      font-size: 17px;
+      line-height: 1.6;
+    }
+    .callout strong { display: block; margin-bottom: 4px; font-family: -apple-system, sans-serif; font-size: 13px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+    ul, ol { padding-left: 28px; margin: 0 0 22px; }
+    li { margin-bottom: 10px; }
+    a { color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+    code {
+      font-family: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88em;
+      background: var(--soft);
+      padding: 2px 6px;
+      border-radius: 3px;
+    }
+
+    /* Figures with diagrams */
+    figure {
+      margin: 36px -40px;
+      padding: 0;
+      background: #fcfbf7;
+      border: 1px solid var(--rule);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    figure .frame {
+      padding: 24px 12px;
+      overflow-x: auto;
+      overflow-y: hidden;
+    }
+    figure .mermaid {
+      min-width: 600px;
+      text-align: center;
+      background: transparent;
+    }
+    figure figcaption {
+      font-family: -apple-system, sans-serif;
+      font-size: 14px;
+      color: var(--muted);
+      text-align: center;
+      padding: 12px 16px 16px;
+      border-top: 1px solid var(--rule);
+      line-height: 1.5;
+    }
+    figure figcaption strong { color: var(--text); font-weight: 600; }
+
+    .section-rule {
+      text-align: center;
+      margin: 56px 0;
+      letter-spacing: 0.5em;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    /* Simple tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 15px;
+      margin: 24px 0;
+    }
+    table th, table td {
+      text-align: left;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--rule);
+      vertical-align: top;
+    }
+    table th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    details {
+      border-top: 1px solid var(--rule);
+      padding: 14px 0;
+    }
+    details summary {
+      cursor: pointer;
+      font-weight: 600;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 17px;
+    }
+    details summary::after { content: "+"; color: var(--muted); font-size: 22px; font-weight: 300; }
+    details[open] summary::after { content: "−"; }
+    details .body { padding-top: 12px; font-size: 17px; color: #3a3a3a; }
+
+    .nav-small {
+      font-family: -apple-system, sans-serif;
+      font-size: 13px;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 14px 24px;
+      border-bottom: 1px solid var(--rule);
+      text-align: center;
+    }
+    .nav-small a { color: var(--muted); text-decoration: none; margin: 0 10px; }
+    .nav-small a:hover { color: var(--text); }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-family: -apple-system, sans-serif;
+      font-size: 13px;
+      padding: 32px 24px;
+      border-top: 1px solid var(--rule);
+      margin-top: 64px;
+    }
+
+    @media (max-width: 700px) {
+      .container { padding: 32px 18px 64px; }
+      h1 { font-size: 32px; }
+      .subtitle { font-size: 19px; }
+      h2 { font-size: 24px; }
+      figure { margin: 28px -18px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="nav-small">
+  <a href="#problem">The problem</a>
+  <a href="#idea">The idea</a>
+  <a href="#story">A story</a>
+  <a href="#system">The system</a>
+  <a href="#multidev">Multiple devs</a>
+  <a href="#tools">Tools used</a>
+  <a href="#edges">Edge cases</a>
+</div>
+
+<div class="container">
+
+  <div class="article-meta">Architecture · 8 min read</div>
+
+  <h1>AI Gateway: An Architecture Walk-through</h1>
+  <p class="subtitle">How one small proxy between developers and AI providers saves money, protects data, and builds team memory — explained simply.</p>
+
+  <div class="byline">
+    <span class="by">Written by</span>
+    <span class="author-name">Sivasubramani Thirunavukarasu</span>
+  </div>
+
+  <!-- ============================ -->
+  <h2 id="problem">The problem, in one Monday morning</h2>
+
+  <p>Ravi opens his editor at 9:12 AM and types:</p>
+
+  <p style="text-align:center; font-style: italic;">"Explain how JWT refresh works in <code>auth.js</code>."</p>
+
+  <p>The answer streams back from Claude Opus in two seconds. Cost: about four cents. Ravi reads it, fixes a bug, moves on.</p>
+
+  <p>An hour later Priya, on the same team, asks the same question. Different wording. Same answer. <strong>Four cents again.</strong> The next day Karthik asks a third variation. Four cents again. By Friday Anitha from QA pastes a stack trace that contains a customer email, and the whole thing goes to OpenAI servers without anyone knowing.</p>
+
+  <p>Multiply by eight teams, two hundred developers, four weeks a month, twelve months a year. The bill is not the only problem. The data is leaving. The team's hard-won knowledge is locked inside individual chats. Nothing connects to anything else.</p>
+
+  <p>This is what most engineering organizations look like today. The bill grows faster than the headcount. Sensitive data flows out invisibly. The expensive model is used for both architecture decisions and typo fixes.</p>
+
+  <div class="callout">
+    <strong>The honest framing</strong>
+    The cost problem is not abuse. Developers are using AI correctly. The architecture is wasteful: every developer has their own private conversation with the most expensive model. No shared memory. No routing. No guardrails.
+  </div>
+
+  <!-- ============================ -->
+  <h2 id="idea">The idea</h2>
+
+  <p class="lead">Put one smart proxy between every developer and every AI provider. Every prompt flows through it.</p>
+
+  <p>That proxy — the gateway — does four things, always in this order:</p>
+
+  <ol>
+    <li><strong>Protect.</strong> Scan the prompt. If it contains a secret, block it. If it contains personal data, mask it. Then continue.</li>
+    <li><strong>Reuse.</strong> Has someone already asked this — about the same code? Return the saved answer. Cost: zero.</li>
+    <li><strong>Route.</strong> Easy question? Send it to a free open-source model. Hard question? Send it to the top frontier model. Match the question to the right tool.</li>
+    <li><strong>Remember.</strong> Log every call. Index the answer. Next time anyone asks something similar, the system already knows.</li>
+  </ol>
+
+  <p>Nothing about that list is exotic. The interesting work is connecting these four jobs cleanly so they feel invisible to the developer and obvious to leadership.</p>
+
+  <figure>
+    <div class="frame">
+<div class="mermaid">
+flowchart LR
+    Dev[Developer] --> GW[Gateway]
+    GW --> P1[1 Protect]
+    P1 --> P2[2 Reuse]
+    P2 --> P3[3 Route]
+    P3 --> AI[AI Model]
+    AI --> P4[4 Remember]
+    P4 --> Dev
+</div>
+    </div>
+    <figcaption><strong>Figure 1.</strong> The whole system in one line: four jobs between the developer and the AI model.</figcaption>
+  </figure>
+
+  <!-- ============================ -->
+  <h2 id="story">A real prompt, traced through the system</h2>
+
+  <p>Let us follow Ravi's prompt again — this time with the gateway in place.</p>
+
+  <p>He types: <em>"Explain how JWT refresh works in <code>auth.js</code>."</em></p>
+
+  <p><strong>Protect.</strong> The gateway scans his prompt for anything sensitive. Three layers of checks: regex patterns for API keys, a name/email detector, a dictionary of internal hostnames. Nothing matches. The prompt is clean. <em>(If he had pasted a Stripe key, the request would have been blocked here, security would have been notified, and Ravi would have seen a polite "remove this and retry" message.)</em></p>
+
+  <p><strong>Reuse.</strong> The gateway turns his prompt into a small numerical fingerprint — a 384-number vector — and searches a cache for similar fingerprints from the same code state. Nothing matches yet. Cache miss. <em>(If anyone had asked about this same code recently, we would have returned that saved answer instantly, for zero dollars.)</em></p>
+
+  <p><strong>Route.</strong> A small classifier looks at the prompt: <em>"explain how X works"</em> in a backend file. Medium difficulty. The router picks Claude Haiku — solid quality, one-fifth the cost of Opus. <em>(For "add a docstring", it would have picked an open-source model on our own server. For "design a new auth system", Opus.)</em></p>
+
+  <p>Haiku answers. About four-tenths of a cent.</p>
+
+  <p><strong>Remember.</strong> The answer streams back to Ravi while three things happen in parallel: the answer is written to the cache (so the next dev gets it for free), an audit row is appended (cost, model, time, who, what), and a distilled insight is indexed against <code>auth.js</code> (so it can surface in someone's IDE sidebar later).</p>
+
+  <p>Total time: about 1.4 seconds. Total cost: under five cents. Same answer Ravi would have gotten from Opus, and now everyone on his team benefits next time.</p>
+
+  <figure>
+    <div class="frame">
+<div class="mermaid">
+flowchart TB
+    A[Ravi types question] --> B[1 Protect<br/>scan for secrets and PII]
+    B --> C[2 Reuse<br/>check cache]
+    C -- miss --> D[3 Route<br/>pick Haiku, not Opus]
+    D --> E[Model answers]
+    E --> F[4 Remember<br/>cache + audit + insight]
+    F --> G[Stream answer to Ravi]
+</div>
+    </div>
+    <figcaption><strong>Figure 2.</strong> One prompt, four jobs, two seconds. The right answer at a fifth of the cost.</figcaption>
+  </figure>
+
+  <!-- ============================ -->
+  <h2 id="multidev">How multiple developers benefit</h2>
+
+  <p>The flow above is one developer in two seconds. The interesting value shows up over a week, across a team.</p>
+
+  <p>That same Monday at 11:30, Priya types: <em>"How does refreshToken work?"</em> Different wording. Same general meaning. Same underlying code. The cache fingerprint matches Ravi's, the file SHA is unchanged, and Priya is on Ravi's team. <strong>Cache hit.</strong> Ninety milliseconds. Zero dollars.</p>
+
+  <p>Tuesday afternoon, Anitha — who is on QA, not Payments — asks: <em>"Any past issues with JWT in payments?"</em> Different question. Cache miss. But when the gateway gathers context, it finds Ravi's prior insight in the knowledge store. Anitha gets a fresh answer that references his finding, and her IDE sidebar shows <em>"Related: Ravi, 2 days ago"</em> with a link to the original.</p>
+
+  <p>Wednesday someone commits a change to <code>auth.js</code>. A webhook fires. The gateway re-parses the new code, updates its repo index, and quietly invalidates any cached answers that referenced the old version of that file. By Thursday morning the brain is current again.</p>
+
+  <p>By Friday, the team that used to pay four times for the same knowledge has paid once. Anitha — who would never have found Ravi's chat history — got the benefit of his work. And the leadership dashboard quietly shows the team's spend has dropped by half, with a per-model and per-repo breakdown.</p>
+
+  <figure>
+    <div class="frame">
+<div class="mermaid">
+sequenceDiagram
+    autoNumber
+    participant Ravi
+    participant Priya
+    participant Anitha
+    participant GW as Gateway
+    participant Brain
+
+    Note over GW,Brain: Monday 09:12
+    Ravi->>GW: explain JWT refresh
+    GW->>Brain: cache MISS, call Haiku
+    GW-->>Ravi: answer, cost 0.04
+
+    Note over GW,Brain: Monday 11:30
+    Priya->>GW: similar question
+    GW->>Brain: cache HIT
+    GW-->>Priya: same answer, cost 0
+
+    Note over GW,Brain: Tuesday 14:00
+    Anitha->>GW: any past JWT issues
+    GW->>Brain: finds Ravi insight
+    GW-->>Anitha: answer + sidebar link to Ravi
+
+    Note over GW,Brain: Wednesday: code changes, cache auto-invalidates
+</div>
+    </div>
+    <figcaption><strong>Figure 3.</strong> Three developers, three days. The same brain serves all of them, paid for once.</figcaption>
+  </figure>
+
+  <div class="pullquote">
+    All developers share one brain. The brain has three layers — cache, insights, repo context — each with its own lifetime and access rules.
+  </div>
+
+  <!-- ============================ -->
+  <h2 id="system">The whole system at a glance</h2>
+
+  <p>Zoom out and the architecture is small. A few services, a couple of databases, the model providers we already use.</p>
+
+  <figure>
+    <div class="frame">
+<div class="mermaid">
+flowchart TB
+    Devs[Developers across teams] --> GW[AI Gateway]
+    GW --> Protect[Redactor]
+    Protect --> Cache[(Cache - Redis)]
+    Cache --> Context[(Repo brain - pgvector)]
+    Context --> Route[Router]
+    Route --> Tier1[Self-hosted OSS]
+    Route --> Tier2[OSS via API]
+    Route --> Tier3[Frontier mid - Haiku]
+    Route --> Tier4[Frontier top - Opus]
+    Tier1 --> Save[Save: cache + audit + insight]
+    Tier2 --> Save
+    Tier3 --> Save
+    Tier4 --> Save
+    Save --> Devs
+    Repos[Git repos] --> Indexer[Indexer] --> Context
+    Save --> Dash[Leadership dashboard]
+    Save --> Sec[Security review]
+</div>
+    </div>
+    <figcaption><strong>Figure 4.</strong> The whole system. Everything is either a request flowing through the gateway or a background process feeding it.</figcaption>
+  </figure>
+
+  <p>Three things to notice:</p>
+
+  <ul>
+    <li><strong>The gateway is a thin coordinator.</strong> It does not host models. It does not store all the data. It calls the right services in the right order.</li>
+    <li><strong>The repo brain runs separately.</strong> Whenever code is pushed, a background indexer parses it, embeds it, and stores chunks in <code>pgvector</code>. The gateway just queries this brain when it needs context.</li>
+    <li><strong>The dashboards read from the audit log.</strong> Leadership sees spend, routing mix, and data flow. Security sees blocked prompts. Both are downstream consumers of the same audit table.</li>
+  </ul>
+
+  <!-- ============================ -->
+  <h2 id="tools">What it is built from</h2>
+
+  <p>About eighty percent of the system is off-the-shelf open source. The custom work is the glue and the policy.</p>
+
+  <table>
+    <thead>
+      <tr><th>Layer</th><th>Tool</th><th>What it does</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Gateway core</td><td>LiteLLM Proxy</td><td>Speaks a unified API in front of every provider. Mature open-source library.</td></tr>
+      <tr><td>Redactor</td><td>Microsoft Presidio + regex</td><td>Detects secrets, names, emails, internal hostnames. Blocks or masks before egress.</td></tr>
+      <tr><td>Cache</td><td>Redis Stack with RediSearch</td><td>In-memory store with built-in vector similarity search. One database for cache and locks.</td></tr>
+      <tr><td>Embeddings</td><td>bge-small-en-v1.5</td><td>Tiny, free model that turns text into 384-number fingerprints. Runs on CPU.</td></tr>
+      <tr><td>Repo parser</td><td>tree-sitter</td><td>Language-aware AST parsing for chunking code by function and class.</td></tr>
+      <tr><td>Repo brain</td><td>pgvector on Postgres</td><td>Vector database for code chunks and insights. Familiar, cheap, reliable.</td></tr>
+      <tr><td>Self-hosted models</td><td>vLLM serving Qwen3-Coder / DeepSeek</td><td>Free open-source models on our own GPU. Pennies per million tokens.</td></tr>
+      <tr><td>API providers</td><td>Together AI / Fireworks / Anthropic / OpenAI</td><td>Tier 2 (cheap OSS) and Tier 3-4 (frontier) via standard APIs.</td></tr>
+      <tr><td>Audit log</td><td>Postgres, append-only</td><td>Every prompt, response, cost, model, redaction event. Hash-chained for tamper detection.</td></tr>
+      <tr><td>Dashboards</td><td>Grafana + a small Next.js app</td><td>Leadership view, security queue, alerts.</td></tr>
+    </tbody>
+  </table>
+
+  <p>Three things we explicitly do not build: a new LLM, a new IDE, a new chat UX. The gateway sits underneath the tools developers already love.</p>
+
+  <!-- ============================ -->
+  <h2 id="edges">The edge cases we handle</h2>
+
+  <p>A system like this lives or dies by the edges. Here is what we have explicitly designed for.</p>
+
+  <table>
+    <thead>
+      <tr><th>What goes wrong</th><th>What the system does</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Someone pastes a secret in a prompt</td><td>Redactor blocks the request, alerts security, never reaches the model</td></tr>
+      <tr><td>Code changed since the cache was written</td><td>Cache key includes the file's SHA, so old answers are invalidated on commit</td></tr>
+      <tr><td>Ten developers hit the same fresh prompt at once</td><td>A single-flight lock means only one model call happens, the rest get the same answer</td></tr>
+      <tr><td>Open-source model gives a bad answer</td><td>A thumbs-down or quality heuristic auto-escalates to the next tier up, no manual retry</td></tr>
+      <tr><td>The GPU node dies</td><td>Circuit breaker auto-falls back to an API-hosted model in under thirty seconds</td></tr>
+      <tr><td>The model emits PII in its response</td><td>The same redactor runs on the output before saving to cache</td></tr>
+      <tr><td>A cached answer turns out to be wrong</td><td>One downvote evicts the entry and deny-lists that fingerprint for a day</td></tr>
+      <tr><td>A repo has compliance restrictions (e.g., card data)</td><td>Per-repo policy can force self-hosted-only and disable cross-team caching</td></tr>
+    </tbody>
+  </table>
+
+  <p>And honestly, some things we have not solved yet — and we say so out loud:</p>
+
+  <ul>
+    <li>Very long context queries (over 50K tokens) usually skip the cheap tiers</li>
+    <li>Multi-turn agentic workflows with tools need their own caching strategy</li>
+    <li>Multimodal (images, PDFs) is weak on open-source models, so it routes to frontier</li>
+    <li>Slack-channel AI usage is a real surface gap until we ship a Slack bot</li>
+  </ul>
+
+  <p>The principle is to be specific about what works and equally specific about what doesn't. No magic claims.</p>
+
+  <!-- ============================ -->
+  <div class="section-rule">· · ·</div>
+
+  <h2>What this changes</h2>
+
+  <p>The numbers move in three directions at once. Cost drops because most prompts no longer touch the most expensive model. Risk drops because every byte of data leaving the company passes through one checked door. Knowledge accumulates because every meaningful answer becomes searchable for the next person.</p>
+
+  <p>None of this requires changing what developers use. Cursor stays Cursor. Claude Code stays Claude Code. The gateway sits underneath, invisible until you ask a question that someone on your team already asked — and the answer arrives in ninety milliseconds, for free.</p>
+
+  <div class="callout">
+    <strong>If you remember one thing</strong>
+    One door between developers and AI providers. Four jobs: protect, reuse, route, remember. About 80% of the parts are open source — the custom work is the policy that fits your org.
+  </div>
+
+  <h3>Want to go deeper?</h3>
+
+  <details>
+    <summary>How the redactor works in detail</summary>
+    <div class="body">
+      <p>Three layers run in order. Regex first (cheapest), Microsoft Presidio's NER model second (catches names, emails, addresses), then a custom dictionary of org-specific terms (internal hostnames, customer ID formats). Severity decides the action: critical (API keys, credentials) blocks the request; high (PII, internal hostnames) masks with tokens like <code>EMAIL_1</code>; none passes through. Misses are inevitable, so we sample 1% of prompts for manual review and add new rules as we find gaps.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>How the semantic cache actually matches "similar" prompts</summary>
+    <div class="body">
+      <p>Every prompt is embedded into a 384-number vector with bge-small. Redis Stack's HNSW index returns the top 10 candidates with cosine similarity above 0.88. Then we filter: the candidate must reference the same file SHA, be readable under the asker's ACL, still be within TTL, and not be on the downvote list. If any candidate survives, we return its answer. The 0.88 threshold is tuned over time — too low and we return wrong answers, too high and we miss legitimate hits.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>How the router decides which tier to use</summary>
+    <div class="body">
+      <p>Two phases. First, a YAML rules file checks for obvious cases: a prompt containing "docstring" or "typo" routes to Tier 1, a prompt containing "architecture" or "design trade-off" routes to Tier 4. If no rule matches, a small DistilBERT classifier — fine-tuned weekly on user feedback — predicts the tier with a confidence score. High confidence: use the prediction. Low confidence: route conservatively, one tier higher. If the user downvotes the result, the system auto-escalates and adds the prompt to next week's training set.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>How background indexing keeps the repo brain fresh</summary>
+    <div class="body">
+      <p>GitHub or GitLab fires a webhook on every push. The gateway's indexer pulls the changed files, parses them with tree-sitter (so we chunk by function, not by arbitrary character windows), embeds each chunk with bge-small, and writes to pgvector with the new SHA. Any cache entry that referenced the old SHA is marked stale. The whole process for a normal commit takes about thirty seconds, all asynchronous. No developer waits.</p>
+    </div>
+  </details>
+
+</div>
+
+<footer>
+  AI Gateway architecture · A walk-through · Open in any browser
+</footer>
+
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'default',
+    flowchart: { curve: 'basis', useMaxWidth: false, htmlLabels: true, padding: 16 },
+    sequence: { useMaxWidth: false, mirrorActors: false },
+    securityLevel: 'loose'
+  });
+</script>
+
+</body>
+</html>
